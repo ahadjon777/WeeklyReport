@@ -4,13 +4,12 @@ REM === INTERNET BOR kompyuterda bir marta ishlatiladi ===
 REM Python va barcha kutubxonalarni shu papka ichiga joylaydi.
 REM Natija: papkani serverga ko'chirasiz, serverga Python o'rnatish SHART EMAS.
 cd /d "%~dp0"
-if not exist venv\Scripts\python.exe (
-  echo XATO: avval shu kompyuterda setup.bat ni ishga tushiring.
-  pause
-  exit /b 1
-)
+set "VPY="
+if exist venv\Scripts\python.exe set "VPY=venv\Scripts\python.exe"
+if not defined VPY if exist .venv\Scripts\python.exe set "VPY=.venv\Scripts\python.exe"
+if not defined VPY set "VPY=python"
 
-for /f "tokens=2" %%v in ('venv\Scripts\python --version') do set "PYVER=%%v"
+for /f "tokens=2" %%v in ('"%VPY%" --version') do set "PYVER=%%v"
 for /f "tokens=1,2 delims=." %%a in ("%PYVER%") do set "MM=%%a%%b"
 echo Python versiyasi: %PYVER%
 
@@ -33,7 +32,7 @@ echo import site
 
 echo [3/4] Kutubxonalar libs papkasiga o'rnatilmoqda...
 if exist libs rmdir /s /q libs
-venv\Scripts\python -m pip install -r requirements.txt --target libs
+"%VPY%" -m pip install -r requirements.txt --target libs
 if errorlevel 1 goto FAIL
 
 echo [4/4] Tekshirilmoqda...
