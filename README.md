@@ -52,6 +52,15 @@ Standart vaqt: 11:00, 16:00, 19:00 (dushanba–juma). Xodim sahifani ochiq tutsa
 - `WORK_DAYS` — ish kunlari
 - `BACKFILL_DAYS` — xodim necha kun orqaga yozuv kirita oladi (standart 3)
 
+## Portativ variant (serverga hech narsa o'rnatmasdan)
+Serverga Python o'rnatish yoki versiya moslash kerak bo'lmasin desangiz:
+1. **Internet bor kompyuterda** (`setup.bat` ishlagan joyda) `portativ_tayyorlash.bat` ni bosing. U Python'ning portativ nusxasini va barcha kutubxonalarni shu papka ichidagi `python` va `libs` papkalariga joylaydi va tekshiradi.
+2. Butun papkani serverga ko'chiring (`venv`, `wheels` papkalari va `db.sqlite3` kerak emas, `python` va `libs` kerak).
+3. Serverda `ishga_tushirish.bat` ni ikki marta bosing. Birinchi marta baza yaratadi va rahbar logini/parolini so'raydi. Keyingi safar to'g'ridan-to'g'ri ishga tushadi.
+4. Xodimlarni qo'shish: `xodimlar.csv` ni to'ldirib `xodimlar_import_portativ.bat` ni bosing.
+
+Xato chiqsa: `diagnostika.bat` ni bosing va hosil bo'lgan `diagnostika.txt` faylini dasturchiga yuboring.
+
 ## Portni o'zgartirish
 Standart port 8000. Boshqa port kerak bo'lsa, loyiha papkasida `cmd` oching va yozing (masalan 8080 uchun):
 ```

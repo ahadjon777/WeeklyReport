@@ -12,3 +12,7 @@ agent/*.spec
 agent/weekly_agent.exe
 wheels/
 port.txt
+python/
+libs/
+python_embed.zip
+diagnostika.txt
