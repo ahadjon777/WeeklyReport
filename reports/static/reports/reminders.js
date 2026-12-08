@@ -54,6 +54,7 @@
     statEl.textContent = data.entries_today > 0
       ? "Bugun kiritilgan: " + data.entries_today + " ta yozuv" + (parseFloat(data.hours_today) > 0 ? ", " + data.hours_today + " soat." : ".")
       : "Bugun hali yozuv kiritilmagan.";
+    if (data.plan_left > 0) statEl.textContent += " Rejada " + data.plan_left + " ta ish qoldi.";
     box.hidden = false;
     beep();
     startBlink("Hisobot eslatmasi " + data.time);

@@ -268,3 +268,95 @@ class AgentApiTests(TestCase):
         now = timezone.make_aware(dt.datetime(2026, 11, 23, 16, 5))
         with mock.patch("reports.views.timezone.localtime", return_value=now), self.settings(BROWSER_REMINDERS=False):
             self.assertFalse(self.client.get(reverse("reminder_check")).json()["due"])
+
+
+class PlanStatsSettingsTests(TestCase):
+    def setUp(self):
+        self.u = User.objects.create_user("ali", password="p1", first_name="Ali", last_name="Valiyev")
+        self.client.login(username="ali", password="p1")
+        self.today = timezone.localdate()
+
+    def test_pages_render(self):
+        for name in ("plan", "stats", "settings", "my_entries"):
+            self.assertEqual(self.client.get(reverse(name)).status_code, 200, name)
+
+    def test_plan_add_done_creates_entry(self):
+        from .models import PlanItem
+        self.client.post(reverse("plan"), {"text": "Shartnoma tayyorlash", "project": "Yuridik"})
+        item = PlanItem.objects.get(user=self.u)
+        self.assertEqual(item.date, self.today)
+        self.client.post(reverse("plan_done", args=[item.pk]))
+        item.refresh_from_db()
+        self.assertEqual(item.status, "done")
+        e = WorkEntry.objects.get(user=self.u)
+        self.assertEqual((e.description, e.project, e.date), ("Shartnoma tayyorlash", "Yuridik", self.today))
+        # qayta bosish dublikat yaratmaydi
+        self.client.post(reverse("plan_done", args=[item.pk]))
+        self.assertEqual(WorkEntry.objects.filter(user=self.u).count(), 1)
+        # bekor qilish yozuvni o'chiradi
+        self.client.post(reverse("plan_undo", args=[item.pk]))
+        self.assertEqual(WorkEntry.objects.filter(user=self.u).count(), 0)
+
+    def test_cannot_plan_past_and_other_users_item(self):
+        from .models import PlanItem
+        past = self.today - dt.timedelta(days=2)
+        self.client.post(reverse("plan") + f"?date={past}", {"text": "Eski reja"})
+        self.assertEqual(PlanItem.objects.count(), 0)
+        other = User.objects.create_user("vali", password="p")
+        it = PlanItem.objects.create(user=other, date=self.today, text="Boshqaniki")
+        r = self.client.post(reverse("plan_done", args=[it.pk]))
+        self.assertEqual(r.status_code, 404)
+
+    def test_move_overdue_and_move_next(self):
+        from .models import PlanItem
+        old = PlanItem.objects.create(user=self.u, date=self.today - dt.timedelta(days=3), text="Kechikkan")
+        self.client.post(reverse("plan_move_overdue"))
+        old.refresh_from_db()
+        self.assertEqual(old.date, self.today)
+        self.client.post(reverse("plan_move", args=[old.pk]))
+        old.refresh_from_db()
+        self.assertGreater(old.date, self.today)
+        self.assertIn(old.date.weekday(), [0, 1, 2, 3, 4])
+
+    def test_carry_over_and_copy(self):
+        from .me_services import prev_workday
+        prev = prev_workday(self.today)
+        WorkEntry.objects.create(user=self.u, date=prev, description="Davom etayotgan ish", status="progress")
+        WorkEntry.objects.create(user=self.u, date=prev, description="Tugagan ish", status="done")
+        self.client.post(reverse("carry_over"))
+        self.client.post(reverse("carry_over"))  # ikkinchi marta dublikat bo'lmasin
+        todays = WorkEntry.objects.filter(user=self.u, date=self.today)
+        self.assertEqual([e.description for e in todays], ["Davom etayotgan ish"])
+
+    def test_streak_and_stats(self):
+        from .me_services import personal_stats, prev_workday
+        d = self.today if self.today.weekday() < 5 else prev_workday(self.today)
+        for _ in range(3):
+            WorkEntry.objects.create(user=self.u, date=d, description="x yozuv")
+            d = prev_workday(d)
+        s = personal_stats(self.u)
+        self.assertGreaterEqual(s["streak"], 3)
+        self.assertEqual(len(s["weeks"]), 8)
+
+    def test_settings_profile_and_password(self):
+        self.client.post(reverse("settings"), {"first_name": "Aziz", "last_name": "Karimov"})
+        self.u.refresh_from_db()
+        self.assertEqual(self.u.first_name, "Aziz")
+        self.assertFalse(self.u.profile.remind)  # belgilanmagan checkbox = o'chirilgan
+        r = self.client.post(reverse("settings"), {
+            "action": "password", "old_password": "p1", "new_password1": "yangi123", "new_password2": "yangi123"})
+        self.assertEqual(r.status_code, 302)
+        self.u.refresh_from_db()
+        self.assertTrue(self.u.check_password("yangi123"))
+        self.assertEqual(self.client.get(reverse("my_entries")).status_code, 200)  # sessiya saqlandi
+
+    def test_remind_off_silences_agent_and_browser(self):
+        from .models import ReminderSlot
+        ReminderSlot.objects.all().update(time=dt.time(0, 1))
+        self.u.profile.remind = False
+        self.u.profile.save()
+        r = self.client.get(reverse("agent_schedule") + "?u=ali").json()
+        self.assertEqual(r["slots"], [])
+        self.u.profile.refresh_from_db()
+        self.assertIsNotNone(self.u.profile.agent_seen)
+        self.assertFalse(self.client.get(reverse("reminder_check")).json()["due"])

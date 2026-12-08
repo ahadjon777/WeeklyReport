@@ -1,6 +1,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
+from . import me_views as mv
 from . import staff_views as sv
 from . import views
 
@@ -19,6 +20,16 @@ urlpatterns = [
     path("", views.my_entries, name="my_entries"),
     path("yozuv/<int:pk>/tahrirlash/", views.entry_edit, name="entry_edit"),
     path("yozuv/<int:pk>/ochirish/", views.entry_delete, name="entry_delete"),
+    path("reja/", mv.plan, name="plan"),
+    path("reja/<int:pk>/bajarildi/", mv.plan_done, name="plan_done"),
+    path("reja/<int:pk>/qaytarish/", mv.plan_undo, name="plan_undo"),
+    path("reja/<int:pk>/surish/", mv.plan_move, name="plan_move"),
+    path("reja/<int:pk>/ochirish/", mv.plan_delete, name="plan_delete"),
+    path("reja/kechikkanlar/", mv.plan_move_overdue, name="plan_move_overdue"),
+    path("yozuv/<int:pk>/nusxa/", mv.entry_copy, name="entry_copy"),
+    path("yozuv/kechagi/", mv.carry_over, name="carry_over"),
+    path("statistika/", mv.stats, name="stats"),
+    path("sozlamalar/", mv.profile_settings, name="settings"),
     path("hisobot/", views.summary, name="summary"),
     path("hisobot/excel/", views.export_excel, name="export_excel"),
     path("hisobot/word/", views.export_word, name="export_word"),

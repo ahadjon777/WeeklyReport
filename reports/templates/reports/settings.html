@@ -1,0 +1,36 @@
+{% extends "panel/base.html" %}
+{% block title %}Sozlamalar{% endblock %}
+{% block heading %}Sozlamalar <span class="sub">{{ user.username }}</span>{% endblock %}
+
+{% block content %}
+<div class="cols two">
+  <form method="post" class="card form">
+    {% csrf_token %}
+    <div class="card-h"><h2>Profil</h2></div>
+    <div class="grid2">
+      <div class="form-block"><label>Familiya{{ pf.last_name }}</label></div>
+      <div class="form-block"><label>Ism{{ pf.first_name }}</label></div>
+    </div>
+    <p class="muted" style="margin:0 0 14px;font-size:13px">Bo'lim: <b>{{ profile.department|default:"—" }}</b> · Lavozim: <b>{{ profile.position|default:"—" }}</b> (rahbar o'zgartiradi)</p>
+    <label class="check">{{ pf.remind }}<span><b>Eslatmalarni yoqish</b><small>Ish kunlari kuniga 3 marta hisobot eslatmasi (brauzer va eslatma dasturi)</small></span></label>
+    <div class="form-actions"><button class="btn primary" type="submit">Saqlash</button></div>
+  </form>
+
+  <form method="post" class="card form">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="password">
+    <div class="card-h"><h2>Parolni o'zgartirish</h2></div>
+    {{ pw.non_field_errors }}
+    <div class="form-block"><label>Joriy parol{{ pw.old_password }}{% for e in pw.old_password.errors %}<span class="err">{{ e }}</span>{% endfor %}</label></div>
+    <div class="form-block"><label>Yangi parol{{ pw.new_password1 }}{% for e in pw.new_password1.errors %}<span class="err">{{ e }}</span>{% endfor %}</label></div>
+    <div class="form-block"><label>Yangi parolni takrorlang{{ pw.new_password2 }}{% for e in pw.new_password2.errors %}<span class="err">{{ e }}</span>{% endfor %}</label></div>
+    <div class="form-actions"><button class="btn" type="submit"><svg class="ic"><use href="#i-key"/></svg>Parolni yangilash</button></div>
+  </form>
+</div>
+
+<section class="card">
+  <div class="card-h"><h2>Eslatma dasturi</h2>
+    <span class="pill {% if agent_active %}ok{% else %}progress{% endif %}">{% if agent_active %}Faol{% else %}Ulanmagan{% endif %}</span></div>
+  <p class="muted" style="margin:0">{% if agent_active %}Bu kompyuterda dastur ishlayapti: brauzer yopiq bo'lsa ham ekranda eslatma chiqadi.{% else %}Eslatma dasturi bu hisob uchun hali ulanmagan. Dastur o'rnatilsa, brauzer yopiq bo'lsa ham soat 11, 16 va 19 da ekranda oyna chiqadi.{% endif %}</p>
+</section>
+{% endblock %}

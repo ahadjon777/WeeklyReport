@@ -17,7 +17,8 @@ from django.views.decorators.http import require_POST
 from .exports import build_workbook
 from .exports_word import build_docx
 from .forms import WorkEntryForm
-from .models import Department, ReminderAck, ReminderSlot, WorkEntry
+from .me_services import prev_workday, recent_projects
+from .models import Department, PlanItem, Profile, ReminderAck, ReminderSlot, WorkEntry
 from .periods import PERIOD_KEYS, PERIODS, get_range, period_title
 from .services import build_summary, display_name, employees_for
 
@@ -94,10 +95,33 @@ def my_entries(request):
             }
         )
 
+    plan_items = []
+    carry_n = 0
+    if day == today:
+        plan_items = list(PlanItem.objects.filter(user=request.user, date=today))
+        have = set(e.description for e in entries)
+        carry_n = (
+            WorkEntry.objects.filter(
+                user=request.user,
+                date=prev_workday(today),
+                status__in=[WorkEntry.STATUS_PROGRESS, WorkEntry.STATUS_BLOCKED],
+            )
+            .exclude(description__in=have)
+            .count()
+        )
+    overdue_plans = PlanItem.objects.filter(
+        user=request.user, status=PlanItem.STATUS_PLANNED, date__lt=today
+    ).count()
+
     return render(
         request,
         "reports/my_entries.html",
         {
+            "projects": recent_projects(request.user),
+            "plan_items": plan_items,
+            "plan_left": sum(1 for i in plan_items if i.status == PlanItem.STATUS_PLANNED),
+            "carry_n": carry_n,
+            "overdue_plans": overdue_plans,
             "day": day,
             "is_today": day == today,
             "prev_day": day - dt.timedelta(days=1),
@@ -270,6 +294,7 @@ def reminder_check(request):
     if (
         not settings.BROWSER_REMINDERS
         or user.is_superuser
+        or not user.profile.remind
         or today.weekday() not in settings.WORK_DAYS
     ):
         return JsonResponse({"due": False})
@@ -305,6 +330,9 @@ def reminder_check(request):
             "message": latest.message,
             "entries_today": n,
             "hours_today": str(hours),
+            "plan_left": PlanItem.objects.filter(
+                user=user, date=today, status=PlanItem.STATUS_PLANNED
+            ).count(),
         }
     )
 
@@ -315,6 +343,10 @@ def agent_schedule(request):
     now = timezone.localtime()
     user = get_user_model().objects.filter(username=username, is_active=True).first()
     reported = bool(user and WorkEntry.objects.filter(user=user, date=now.date()).exists())
+    remind = True
+    if user:
+        Profile.objects.filter(user=user).update(agent_seen=timezone.now())
+        remind = user.profile.remind
     return JsonResponse(
         {
             "now": now.isoformat(timespec="seconds"),
@@ -322,7 +354,9 @@ def agent_schedule(request):
             "slots": [
                 {"id": s.id, "time": s.time.strftime("%H:%M"), "message": s.message}
                 for s in ReminderSlot.objects.filter(active=True).order_by("time")
-            ],
+            ]
+            if remind
+            else [],
             "user_found": user is not None,
             "reported_today": reported,
             "only_if_no_report": settings.REMIND_ONLY_IF_NO_REPORT,

@@ -19,12 +19,44 @@
   {% endfor %}
 </div>
 
+{% if overdue_plans and is_today %}
+<div class="notice warn"><svg class="ic"><use href="#i-alert"/></svg><span>Bajarilmagan <b>{{ overdue_plans }}</b> ta reja bor.</span>
+  <form method="post" action="{% url 'plan_move_overdue' %}" style="margin-left:auto">{% csrf_token %}<button class="btn sm" type="submit">Bugunga ko'chirish</button></form></div>
+{% endif %}
+
 <div class="work">
+  <div>
+  {% if plan_items %}
+  <section class="card">
+    <div class="card-h">
+      <h2>Bugungi reja</h2>
+      <span class="muted">{{ plan_left }} ta qoldi · <a href="{% url 'plan' %}">Rejaga o'tish</a></span>
+    </div>
+    <ul class="plans">
+      {% for p in plan_items %}
+      <li class="{% if p.status == 'done' %}done{% endif %}">
+        {% if p.status == 'done' %}
+          <span class="tick on"><svg class="ic"><use href="#i-check"/></svg></span>
+        {% else %}
+          <form method="post" action="{% url 'plan_done' p.pk %}">{% csrf_token %}<input type="hidden" name="next" value="entries"><button class="tick" title="Bajarildi deb belgilash" aria-label="Bajarildi"><svg class="ic"><use href="#i-check"/></svg></button></form>
+        {% endif %}
+        <div class="p-text">{{ p.text }}{% if p.project %}<small>{{ p.project }}</small>{% endif %}</div>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
   <section class="card">
     <div class="card-h">
       <h2>Bajarilgan ishlar</h2>
       <span class="muted">{{ entries|length }} ta{% if day_hours %} · {{ day_hours|hrs }} soat{% endif %}</span>
     </div>
+    {% if is_today and carry_n %}
+    <form method="post" action="{% url 'carry_over' %}" class="carry">{% csrf_token %}
+      <svg class="ic"><use href="#i-copy"/></svg><span>Kecha tugallanmagan <b>{{ carry_n }}</b> ta ish bor.</span>
+      <button class="btn sm" type="submit">Bugunga olish</button>
+    </form>
+    {% endif %}
     {% if entries %}
       <ul class="elist">
       {% for e in entries %}
@@ -33,11 +65,13 @@
             <div class="e-text">{{ e.description|linebreaksbr }}</div>
             <div class="e-meta">
               <span class="pill {{ e.status }}">{{ e.get_status_display }}</span>
+              {% if e.project %}<span class="proj">{{ e.project }}</span>{% endif %}
               {% if e.hours %}<span>{{ e.hours|hrs }} soat</span>{% endif %}
             </div>
           </div>
           {% if can_edit %}
           <div class="e-act">
+            {% if e.status != 'done' and not is_today %}<form method="post" action="{% url 'entry_copy' e.pk %}">{% csrf_token %}<button class="btn sm" type="submit" title="Bugunga nusxalash">Bugunga</button></form>{% endif %}
             <a class="btn sm" href="{% url 'entry_edit' e.pk %}">Tahrirlash</a>
             <form method="post" action="{% url 'entry_delete' e.pk %}" onsubmit="return confirm('Yozuv o\'chirilsinmi?');">
               {% csrf_token %}<button class="btn sm danger" type="submit">O'chirish</button>
@@ -52,6 +86,7 @@
     {% endif %}
     <p class="muted" style="margin:16px 0 0;font-size:13px">Hafta ({{ week_label }}): <b>{{ week_count }}</b> ta yozuv{% if week_total %}, {{ week_total|hrs }} soat{% endif %}</p>
   </section>
+  </div>
 
   <section class="card sticky">
     <div class="card-h"><h2>Yangi yozuv</h2></div>
@@ -63,6 +98,11 @@
         <label>Nima ish qildingiz?
           {{ form.description }}
           {% for er in form.description.errors %}<span class="err">{{ er }}</span>{% endfor %}
+        </label>
+      </div>
+      <div class="form-block">
+        <label>Loyiha / mavzu <span class="opt">ixtiyoriy</span>
+          {{ form.project }}
         </label>
       </div>
       <div class="form-block">
@@ -84,4 +124,5 @@
     {% endif %}
   </section>
 </div>
+<datalist id="projects">{% for p in projects %}<option value="{{ p }}">{% endfor %}</datalist>
 {% endblock %}

@@ -26,6 +26,8 @@ class Profile(models.Model):
         on_delete=models.SET_NULL,
     )
     position = models.CharField("Lavozim", max_length=120, blank=True)
+    remind = models.BooleanField("Eslatmalarni yoqish", default=True)
+    agent_seen = models.DateTimeField("Eslatma dasturi oxirgi aloqasi", null=True, blank=True)
 
     class Meta:
         verbose_name = "Xodim profili"
@@ -59,6 +61,7 @@ class WorkEntry(models.Model):
     status = models.CharField(
         "Holati", max_length=10, choices=STATUS_CHOICES, default=STATUS_DONE
     )
+    project = models.CharField("Loyiha / mavzu", max_length=80, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -95,3 +98,32 @@ class ReminderAck(models.Model):
 
     class Meta:
         unique_together = [("user", "slot", "date")]
+
+
+class PlanItem(models.Model):
+    """Oldindan rejalashtirilgan ish. Bajarilganda hisobot yozuviga aylanadi."""
+
+    STATUS_PLANNED = "planned"
+    STATUS_DONE = "done"
+    STATUS_CHOICES = [(STATUS_PLANNED, "Rejada"), (STATUS_DONE, "Bajarildi")]
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="plans"
+    )
+    date = models.DateField("Reja sanasi", db_index=True)
+    text = models.CharField("Reja", max_length=300)
+    project = models.CharField("Loyiha / mavzu", max_length=80, blank=True)
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=STATUS_PLANNED)
+    entry = models.ForeignKey(
+        WorkEntry, null=True, blank=True, on_delete=models.SET_NULL, related_name="plan_items"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Reja"
+        verbose_name_plural = "Rejalar"
+        ordering = ["date", "id"]
+        indexes = [models.Index(fields=["user", "date"])]
+
+    def __str__(self):
+        return f"{self.user} · {self.date} · {self.text[:40]}"

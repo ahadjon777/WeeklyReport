@@ -322,3 +322,31 @@ details.dd summary { cursor: pointer; color: var(--accent); font-weight: 500; fo
 .pernav h2 { text-align: center; }
 .pernav { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); justify-content: normal; align-items: center; }
 .pernav > :first-child { justify-self: start; }
+
+/* ---------- Reja, statistika, sozlamalar ---------- */
+.plans { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.plans li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
+.plans li.done { opacity: .65; }
+.plans li.done .p-text { text-decoration: line-through; }
+.plans form { margin: 0; }
+.p-text { flex: 1; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+.p-text small { display: block; color: var(--muted); font-weight: 400; font-size: 12.5px; }
+.tick { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); background: var(--surface); color: transparent; display: grid; place-items: center; cursor: pointer; padding: 0; flex: none; transition: all .15s; }
+.tick .ic { width: 16px; height: 16px; stroke-width: 2.6; }
+button.tick:hover { border-color: var(--ok); color: var(--ok); }
+.tick.on { background: var(--ok); border-color: var(--ok); color: #fff; }
+.plans .e-act { display: flex; gap: 6px; flex: none; }
+.dchip.off { opacity: .55; }
+.proj { font-size: 12px; color: var(--accent); background: var(--accent-soft); padding: 2px 10px; border-radius: 99px; }
+.carry { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 12px; border: 1px dashed var(--line); border-radius: 12px; color: var(--ink-2); font-size: 13.5px; flex-wrap: wrap; }
+.carry .btn { margin-left: auto; }
+.badges { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.badges li { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; opacity: .55; }
+.badges li.got { opacity: 1; border-color: color-mix(in srgb, var(--ok) 40%, var(--line)); background: var(--ok-soft); }
+.badges small { display: block; color: var(--muted); }
+.b-ic { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--surface-2); color: var(--muted); flex: none; }
+.badges li.got .b-ic { background: var(--ok); color: #fff; }
+.pill.ok { background: var(--ok-soft); color: var(--ok); }
+.btn.sm { padding: 5px 10px; font-size: 13px; }
+@media (max-width: 700px) { .plans li { flex-wrap: wrap; } }
+.work .card { margin-bottom: 18px; }

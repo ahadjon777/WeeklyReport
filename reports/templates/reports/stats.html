@@ -1,0 +1,77 @@
+{% extends "panel/base.html" %}
+{% load report_tags %}
+{% block title %}Mening statistikam{% endblock %}
+{% block heading %}Mening statistikam <span class="sub">shaxsiy ko'rsatkichlar</span>{% endblock %}
+
+{% block content %}
+<section class="tiles">
+  <div class="tile {% if s.streak >= 3 %}tile-ok{% endif %}">
+    <div class="tile-h">Ketma-ket kunlar</div>
+    <div class="tile-v">{{ s.streak }}<span> ish kuni</span></div>
+    <div class="tile-f">{% if s.streak %}Hisobotsiz kun bo'lmasa, seriya davom etadi{% else %}Bugun hisobot yozib seriyani boshlang{% endif %}</div>
+  </div>
+  <div class="tile">
+    <div class="tile-h">Shu oy topshirilgan kunlar</div>
+    <div class="tile-v">{{ s.month_reported }}<span> / {{ s.month_workdays }}</span></div>
+    <div class="meter"><i style="width:{{ s.month_pct }}%"></i></div>
+    <div class="tile-f">{{ s.month_pct }}% ish kunlari</div>
+  </div>
+  <div class="tile">
+    <div class="tile-h">Shu oy yozuvlar</div>
+    <div class="tile-v">{{ s.month_entries }}<span> ta</span></div>
+    <div class="tile-f">Jami: {{ s.total_entries }} ta</div>
+  </div>
+  <div class="tile">
+    <div class="tile-h">Reja bajarilishi (30 kun)</div>
+    <div class="tile-v">{% if s.plan_pct is None %}—{% else %}{{ s.plan_pct }}<span>%</span>{% endif %}</div>
+    <div class="tile-f">{% if s.plan_total %}{{ s.plan_done }} / {{ s.plan_total }} reja bajarilgan{% else %}<a href="{% url 'plan' %}">Reja tuzishni boshlang</a>{% endif %}</div>
+  </div>
+</section>
+
+<section class="cols two">
+  <div class="card">
+    <div class="card-h"><h2>Oxirgi 8 hafta</h2><span class="legend"><i></i> haftalik yozuvlar</span></div>
+    <div class="bars" style="height:200px">
+      {% for w in s.weeks %}
+        <div class="bar-col {% if w.now %}now{% endif %}" title="{{ w.label }} dan boshlangan hafta: {{ w.n }} ta yozuv">
+          <span class="bar-val">{% if w.n %}{{ w.n }}{% endif %}</span>
+          <div class="bar-track"><div class="bar-fill" style="height:{{ w.height }}%"></div></div>
+          <span class="bar-lbl">{{ w.label }}</span>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-h"><h2>Yutuqlar</h2></div>
+    <ul class="badges">
+      {% for b in s.badges %}
+        <li class="{% if b.got %}got{% endif %}"><span class="b-ic"><svg class="ic"><use href="#{% if b.got %}i-flame{% else %}i-shield{% endif %}"/></svg></span><div><b>{{ b.name }}</b><small>{{ b.desc }}</small></div></li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+
+<section class="cols two">
+  <div class="card">
+    <div class="card-h"><h2>Holatlar (30 kun)</h2><span class="muted">{{ s.total30 }} ta yozuv</span></div>
+    {% if s.total30 %}
+    <ul class="deps">
+      {% for r in s.status_rows %}
+        <li><div class="deps-t"><b>{{ r.name }}</b><span>{{ r.n }} · {{ r.pct }}%</span></div><div class="meter"><i style="width:{{ r.pct }}%"></i></div></li>
+      {% endfor %}
+    </ul>
+    {% else %}<div class="empty"><p>Oxirgi 30 kunda yozuv yo'q.</p></div>{% endif %}
+  </div>
+  <div class="card">
+    <div class="card-h"><h2>Eng ko'p ishlangan loyihalar</h2><span class="muted">30 kun</span></div>
+    {% if s.top_projects %}
+    <ul class="deps">
+      {% for name, n in s.top_projects %}
+        <li><div class="deps-t"><b>{{ name }}</b><span>{{ n }} ta</span></div></li>
+      {% endfor %}
+    </ul>
+    {% else %}<div class="empty"><p>Yozuvlarga "Loyiha / mavzu" qo'shsangiz, shu yerda ko'rinadi.</p></div>{% endif %}
+  </div>
+</section>
+{% endblock %}

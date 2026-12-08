@@ -20,6 +20,11 @@
       {% for r in form.status %}<label class="seg s-{{ r.data.value }}">{{ r.tag }}<span>{{ r.choice_label }}</span></label>{% endfor %}
     </div>
   </div>
+  <div class="form-block">
+    <label>Loyiha / mavzu <span class="opt">ixtiyoriy</span>
+      {{ form.project }}
+    </label>
+  </div>
   <div class="form-block" style="max-width:260px">
     <label>Sarflangan soat <span class="opt">ixtiyoriy</span>
       {{ form.hours }}
