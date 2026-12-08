@@ -1,0 +1,36 @@
+{% extends "panel/base.html" %}
+{% block title %}Tizim va arxiv{% endblock %}
+{% block heading %}Tizim va arxiv <span class="sub">avtomatik hisobot va zaxira</span>{% endblock %}
+
+{% block content %}
+<div class="notice"><svg class="ic"><use href="#i-check"/></svg><span>{% if auto %}Server ishlab turganda har kuni soat <b>{{ backup_time }}</b> dan keyin baza zaxirasi (oxirgi {{ keep }} ta saqlanadi), haftaning va oyning oxirgi ish kuni soat <b>{{ report_time }}</b> dan keyin Word hisobot avtomatik tayyorlanadi.{% else %}Avtomatik ishlar o'chirilgan (settings.py: AUTO_TASKS).{% endif %}</span></div>
+
+{% if user.is_superuser %}
+<form method="post" class="toolbar">
+  {% csrf_token %}
+  <button class="btn" name="action" value="week" type="submit"><svg class="ic"><use href="#i-file"/></svg>Shu haftalik hisobotni hozir tayyorlash</button>
+  <button class="btn" name="action" value="month" type="submit"><svg class="ic"><use href="#i-file"/></svg>Shu oylik hisobotni hozir tayyorlash</button>
+  <button class="btn primary" name="action" value="backup" type="submit"><svg class="ic"><use href="#i-shield"/></svg>Zaxira nusxa olish</button>
+</form>
+{% endif %}
+
+<section class="cols two">
+  <div class="card">
+    <div class="card-h"><h2>Tayyor hisobotlar</h2><span class="muted">{{ reports|length }} ta</span></div>
+    {% if reports %}
+    <ul class="files">
+      {% for f in reports %}<li><div><b>{{ f.name }}</b><small>{{ f.when|date:"d.m.Y H:i" }} · {{ f.size_kb }} KB</small></div><a class="btn sm" href="{% url 'panel_file' 'hisobot' f.name %}"><svg class="ic"><use href="#i-download"/></svg>Yuklab olish</a></li>{% endfor %}
+    </ul>
+    {% else %}<div class="empty"><p>Hali avtomatik hisobot yo'q. Birinchisi haftaning oxirgi ish kuni tayyorlanadi.</p></div>{% endif %}
+  </div>
+  <div class="card">
+    <div class="card-h"><h2>Baza zaxiralari</h2><span class="muted">{{ backups|length }} ta</span></div>
+    {% if backups %}
+    <ul class="files">
+      {% for f in backups %}<li><div><b>{{ f.name }}</b><small>{{ f.when|date:"d.m.Y H:i" }} · {{ f.size_kb }} KB</small></div>{% if user.is_superuser %}<a class="btn sm" href="{% url 'panel_file' 'zaxira' f.name %}"><svg class="ic"><use href="#i-download"/></svg>Yuklab olish</a>{% endif %}</li>{% endfor %}
+    </ul>
+    {% else %}<div class="empty"><p>Hali zaxira yo'q.</p></div>{% endif %}
+    <p class="muted" style="margin:12px 0 0;font-size:13px">Zaxiralar serverdagi <code>zaxira</code> papkasida. Ularni vaqti-vaqti bilan fleshga nusxalab qo'ying.</p>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "panel/base.html" %}
+{% load report_tags %}
+{% block title %}Jamoa rejasi{% endblock %}
+{% block heading %}Jamoa rejasi <span class="sub">{{ day|uzdate }}</span>{% endblock %}
+{% block actions %}
+  <a class="btn" href="?date={{ prev_day|date:'Y-m-d' }}">← Oldingi kun</a>
+  <a class="btn" href="?date={{ next_day|date:'Y-m-d' }}">Keyingi kun →</a>
+  {% if day != today %}<a class="btn" href="?">Bugun</a>{% endif %}
+{% endblock %}
+
+{% block content %}
+<section class="tiles three">
+  <div class="tile"><div class="tile-h">Rejalar bajarilishi</div><div class="tile-v">{{ done }}<span> / {{ tot }}</span></div><div class="meter"><i style="width:{{ pct }}%"></i></div><div class="tile-f">{{ pct }}%</div></div>
+  <div class="tile {% if no_plan %}tile-warn{% else %}tile-ok{% endif %}"><div class="tile-h">Reja tuzmaganlar</div><div class="tile-v">{{ no_plan }}</div><div class="tile-f">Shu kun uchun reja kiritilmagan xodimlar</div></div>
+  <div class="tile"><div class="tile-h">Xodimlar</div><div class="tile-v">{{ rows|length }}</div><div class="tile-f">Faol xodimlar soni</div></div>
+</section>
+
+<div class="card flush">
+{% if rows %}
+<div class="table-wrap">
+<table class="tbl">
+  <thead><tr><th>Xodim</th><th>Reja</th><th class="num">Bajarildi</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td><span class="who"><span class="av sm {{ r.user|avclass }}">{{ r.user|initials }}</span>{{ r.user|fullname }}</span></td>
+      <td class="wide">
+        {% if r.items %}
+          <ul class="mini">{% for i in r.items %}<li class="{% if i.status == 'done' %}done{% endif %}">{{ i.text|truncatechars:90 }}{% if i.project %} <span class="proj">{{ i.project }}</span>{% endif %}</li>{% endfor %}</ul>
+        {% else %}<span class="muted">reja yo'q</span>{% endif %}
+      </td>
+      <td class="num">{% if r.n %}{{ r.done }} / {{ r.n }}{% else %}—{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}<div class="empty big"><p>Xodim yo'q.</p></div>{% endif %}
+</div>
+{% endblock %}

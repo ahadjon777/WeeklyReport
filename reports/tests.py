@@ -360,3 +360,68 @@ class PlanStatsSettingsTests(TestCase):
         self.u.profile.refresh_from_db()
         self.assertIsNotNone(self.u.profile.agent_seen)
         self.assertFalse(self.client.get(reverse("reminder_check")).json()["due"])
+
+
+class StaffPhase2Tests(TestCase):
+    def setUp(self):
+        self.boss = User.objects.create_user("boss", password="p", is_staff=True, is_superuser=True)
+        self.emp = User.objects.create_user("ali", password="p", first_name="Ali", last_name="V")
+        self.today = timezone.localdate()
+
+    def test_staff_pages(self):
+        from .models import PlanItem
+        PlanItem.objects.create(user=self.emp, date=self.today, text="Reja bandi")
+        self.client.login(username="boss", password="p")
+        for name in ("panel", "panel_plans", "panel_system", "panel_employees"):
+            r = self.client.get(reverse(name))
+            self.assertEqual(r.status_code, 200, name)
+        self.assertContains(self.client.get(reverse("panel_plans")), "Reja bandi")
+
+    def test_employee_cannot_open_staff_pages(self):
+        self.client.login(username="ali", password="p")
+        for name in ("panel_plans", "panel_system"):
+            self.assertEqual(self.client.get(reverse(name)).status_code, 302)
+
+    def test_system_actions_and_file_safety(self):
+        import tempfile
+        from pathlib import Path
+        from django.test import override_settings
+        with tempfile.TemporaryDirectory() as tmp, override_settings(BASE_DIR=Path(tmp)):
+            self.client.login(username="boss", password="p")
+            WorkEntry.objects.create(user=self.emp, date=self.today, description="Ish yozuvi")
+            self.client.post(reverse("panel_system"), {"action": "week"})
+            files = list((Path(tmp) / "hisobotlar").glob("*.docx"))
+            self.assertEqual(len(files), 1)
+            r = self.client.get(reverse("panel_file", args=["hisobot", files[0].name]))
+            self.assertEqual(r.status_code, 200)
+            # yo'l bosib o'tish (path traversal) urinishi
+            r = self.client.get("/boshqaruv/tizim/hisobot/..%2F..%2Fmanage.py")
+            self.assertEqual(r.status_code, 404)
+            # oddiy xodim zaxirani yuklay olmaydi
+            self.client.logout()
+            self.client.login(username="ali", password="p")
+            self.assertNotEqual(self.client.get(reverse("panel_file", args=["zaxira", "x.sqlite3"])).status_code, 200)
+
+    def test_automation_runs_once(self):
+        import tempfile
+        from pathlib import Path
+        from django.test import override_settings
+        from .automation import run_due_tasks
+        with tempfile.TemporaryDirectory() as tmp, override_settings(
+            BASE_DIR=Path(tmp), DATABASES={"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": Path(tmp) / "db.sqlite3"}}
+        ):
+            import sqlite3
+            sqlite3.connect(str(Path(tmp) / "db.sqlite3")).close()
+            friday = timezone.make_aware(dt.datetime(2026, 12, 11, 18, 5))
+            first = run_due_tasks(friday)
+            self.assertTrue(any(str(p).endswith(".docx") for p in first))
+            self.assertTrue(any(str(p).endswith(".sqlite3") for p in first))
+            self.assertEqual(run_due_tasks(friday), [])
+            early = timezone.make_aware(dt.datetime(2026, 12, 9, 9, 0))
+            self.assertEqual(run_due_tasks(early), [])
+
+    def test_agent_shown_on_employee_list(self):
+        self.emp.profile.agent_seen = timezone.now()
+        self.emp.profile.save()
+        self.client.login(username="boss", password="p")
+        self.assertContains(self.client.get(reverse("panel_employees")), "Faol")

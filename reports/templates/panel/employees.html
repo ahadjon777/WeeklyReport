@@ -27,7 +27,7 @@
 {% if users %}
 <div class="table-wrap">
 <table class="tbl">
-  <thead><tr><th>Xodim</th><th>Login</th><th>Bo'lim</th><th>Oxirgi hisobot</th><th class="num">Shu oy, yozuv</th><th></th></tr></thead>
+  <thead><tr><th>Xodim</th><th>Login</th><th>Bo'lim</th><th>Oxirgi hisobot</th><th>Eslatma dasturi</th><th class="num">Shu oy, yozuv</th><th></th></tr></thead>
   <tbody>
   {% for u in users %}
     <tr class="{% if not u.is_active %}off{% endif %}">
@@ -45,6 +45,7 @@
           {% if u.last_report == today %}<span class="pill done">Bugun</span>{% else %}{{ u.last_report|date:"d.m.Y" }}{% endif %}
         {% else %}<span class="muted">hali yo'q</span>{% endif %}
       </td>
+      <td>{% if u.profile.agent_seen and u.profile.agent_seen >= agent_cutoff %}<span class="pill ok">Faol</span>{% elif u.profile.agent_seen %}<span class="pill progress">Oflayn</span>{% else %}<span class="muted">o'rnatilmagan</span>{% endif %}</td>
       <td class="num">{{ u.month_count }}</td>
       <td class="acts">
         <a class="btn sm" href="{% url 'panel_employee_edit' u.pk %}">Tahrirlash</a>

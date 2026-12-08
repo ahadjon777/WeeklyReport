@@ -3,19 +3,21 @@ import datetime as dt
 from collections import defaultdict
 from decimal import Decimal
 from functools import wraps
+from pathlib import Path
 
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Max, Q, Sum
-from django.http import HttpResponse
+from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .importer import ImportError_, import_rows, new_password, read_rows
-from .models import Department, ReminderSlot, WorkEntry
+from .automation import backup_dir, list_files, make_backup, make_report, reports_dir
+from .models import Department, PlanItem, Profile, ReminderSlot, WorkEntry
 from .periods import WEEKDAYS_UZ, get_range
 from .services import employees_for
 from .staff_forms import EmployeeForm, ReminderFormSet, UploadForm
@@ -114,10 +116,38 @@ def dashboard(request):
     )
     recent = WorkEntry.objects.filter(user_id__in=ids).select_related("user").order_by("-created_at")[:8]
 
+    # Bugungi reja bajarilishi va eslatma dasturi holati
+    plan_qs = PlanItem.objects.filter(user_id__in=ids, date=today)
+    plan_total = plan_qs.count()
+    plan_done = plan_qs.filter(status=PlanItem.STATUS_DONE).count()
+    cutoff = timezone.now() - dt.timedelta(minutes=10)
+    agent_n = Profile.objects.filter(user_id__in=ids, agent_seen__gte=cutoff).count()
+    agent_ever = Profile.objects.filter(user_id__in=ids, agent_seen__isnull=False).count()
+
+    # Shu hafta intizomi: (xodim x ish kuni) dan nechtasi uchun hisobot bor
+    wd_passed = [
+        ws + dt.timedelta(days=i)
+        for i in range(7)
+        if (ws + dt.timedelta(days=i)) <= today and (ws + dt.timedelta(days=i)).weekday() in settings.WORK_DAYS
+    ]
+    reported_pairs = (
+        WorkEntry.objects.filter(user_id__in=ids, date__in=wd_passed)
+        .values("user_id", "date")
+        .distinct()
+        .count()
+    )
+    discipline = _pct(reported_pairs, len(wd_passed) * total_n) if wd_passed and total_n else None
+
     return render(
         request,
         "panel/dashboard.html",
         {
+            "plan_total": plan_total,
+            "plan_done": plan_done,
+            "plan_pct": _pct(plan_done, plan_total),
+            "agent_n": agent_n,
+            "agent_ever": agent_ever,
+            "discipline": discipline,
             "today": today,
             "is_workday": is_workday,
             "total_n": total_n,
@@ -163,10 +193,12 @@ def employees(request):
         qs = qs.filter(profile__department__isnull=True)
     qs = qs.order_by("last_name", "first_name", "username")
 
+    agent_cutoff = timezone.now() - dt.timedelta(minutes=10)
     return render(
         request,
         "panel/employees.html",
         {
+            "agent_cutoff": agent_cutoff,
             "users": qs,
             "count": qs.count(),
             "q": q,
@@ -344,3 +376,83 @@ def import_sample(request):
     resp = HttpResponse("﻿" + SAMPLE_CSV, content_type="text/csv; charset=utf-8")
     resp["Content-Disposition"] = 'attachment; filename="xodimlar_shablon.csv"'
     return resp
+
+
+# ---------------------------------------------------------------- Jamoa rejasi
+
+@staff_required
+def team_plans(request):
+    today = timezone.localdate()
+    try:
+        day = dt.date.fromisoformat(request.GET.get("date", ""))
+    except ValueError:
+        day = today
+    emps = list(employees_for(request.user).select_related("profile__department"))
+    by_user = defaultdict(list)
+    for it in PlanItem.objects.filter(user__in=emps, date=day):
+        by_user[it.user_id].append(it)
+    rows = []
+    tot = done = 0
+    for u in emps:
+        items = by_user.get(u.id, [])
+        d = sum(1 for i in items if i.status == PlanItem.STATUS_DONE)
+        tot += len(items)
+        done += d
+        rows.append({"user": u, "items": items, "done": d, "n": len(items), "pct": _pct(d, len(items))})
+    rows.sort(key=lambda r: (r["n"] == 0, r["user"].last_name, r["user"].first_name))
+    no_plan = sum(1 for r in rows if r["n"] == 0)
+    return render(
+        request,
+        "panel/team_plans.html",
+        {
+            "rows": rows,
+            "day": day,
+            "today": today,
+            "prev_day": day - dt.timedelta(days=1),
+            "next_day": day + dt.timedelta(days=1),
+            "tot": tot,
+            "done": done,
+            "pct": _pct(done, tot),
+            "no_plan": no_plan,
+        },
+    )
+
+
+# ---------------------------------------------------------------- Tizim (zaxira va avto hisobotlar)
+
+@staff_required
+def system(request):
+    if request.method == "POST" and request.user.is_superuser:
+        action = request.POST.get("action")
+        if action == "backup":
+            f = make_backup()
+            messages.success(request, f"Zaxira nusxa tayyor: {f.name}" if f else "Baza topilmadi.")
+        elif action in ("week", "month"):
+            f = make_report(action)
+            messages.success(request, f"Hisobot tayyor: {f.name}")
+        return redirect("panel_system")
+    return render(
+        request,
+        "panel/system.html",
+        {
+            "backups": list_files(backup_dir(), "db_*.sqlite3"),
+            "reports": list_files(reports_dir(), "*.docx"),
+            "auto": settings.AUTO_TASKS,
+            "backup_time": settings.BACKUP_TIME,
+            "report_time": settings.REPORT_TIME,
+            "keep": settings.BACKUP_KEEP,
+        },
+    )
+
+
+@staff_required
+def system_file(request, kind, name):
+    base = {"hisobot": reports_dir(), "zaxira": backup_dir()}.get(kind)
+    if base is None or name != Path(name).name:
+        raise Http404
+    if kind == "zaxira" and not request.user.is_superuser:
+        raise Http404
+    path = base / name
+    if not path.is_file():
+        raise Http404
+    return FileResponse(open(path, "rb"), as_attachment=True, filename=name)

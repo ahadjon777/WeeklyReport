@@ -93,3 +93,9 @@ BACKFILL_DAYS = 3
 
 # Word hisobot sarlavhasida chiqadigan tashkilot nomi (bo'sh qoldirsangiz chiqmaydi)
 ORG_NAME = "Tashkilot nomi"
+
+# Server avtomatikasi (serve.py ishlab turganda)
+AUTO_TASKS = True          # kunlik zaxira va avtomatik hisobotlar
+BACKUP_TIME = "12:30"      # shu vaqtdan keyin kuniga bir marta zaxira nusxa
+REPORT_TIME = "18:00"      # haftaning/oyning oxirgi ish kuni shu vaqtdan keyin Word hisobot
+BACKUP_KEEP = 14           # oxirgi nechta zaxira saqlansin

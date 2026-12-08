@@ -40,6 +40,26 @@
   </div>
 </section>
 
+<section class="tiles three">
+  <div class="tile">
+    <div class="tile-h">Bugungi reja bajarilishi</div>
+    <div class="tile-v">{{ plan_done }}<span> / {{ plan_total }}</span></div>
+    <div class="meter"><i style="width:{{ plan_pct }}%"></i></div>
+    <div class="tile-f"><a href="{% url 'panel_plans' %}">Jamoa rejasi →</a></div>
+  </div>
+  <div class="tile">
+    <div class="tile-h">Hisobot intizomi (shu hafta)</div>
+    <div class="tile-v">{% if discipline is None %}—{% else %}{{ discipline }}<span>%</span>{% endif %}</div>
+    {% if discipline is not None %}<div class="meter"><i style="width:{{ discipline }}%"></i></div>{% endif %}
+    <div class="tile-f">Ish kunlari bo'yicha hisobot topshirilishi</div>
+  </div>
+  <div class="tile {% if agent_n < total_n %}tile-warn{% else %}tile-ok{% endif %}">
+    <div class="tile-h">Eslatma dasturi ulangan</div>
+    <div class="tile-v">{{ agent_n }}<span> / {{ total_n }}</span></div>
+    <div class="tile-f">{% if agent_ever < total_n %}{{ total_n }} tadan {{ agent_ever }} tasiga o'rnatilgan{% else %}Hamma kompyuterga o'rnatilgan{% endif %}</div>
+  </div>
+</section>
+
 <section class="cols">
   <div class="card span2">
     <div class="card-h"><h2>Oxirgi 14 kun faolligi</h2><span class="legend"><i></i> kunlik yozuvlar soni</span></div>
