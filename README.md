@@ -86,3 +86,35 @@ Eski ma'lumotlarni ham olib o'tmoqchi bo'lsangiz, `db.sqlite3` ni ham nusxalang 
 
 ## Zaxira nusxa
 Barcha ma'lumot bitta `db.sqlite3` faylda. Uni vaqti-vaqti bilan nusxalab qo'ying.
+
+## Yangi imkoniyatlar
+
+**Xodim uchun**
+- **Ish rejasi:** oldindan kun/hafta uchun reja yoziladi. Reja bandi "bajarildi" deb belgilansa, hisobotga yozuv avtomatik qo'shiladi. Bajarilmagan rejalar bir bosishda bugunga yoki keyingi ish kuniga ko'chiriladi.
+- **Tezkor kiritish:** kechagi tugallanmagan ishlarni bugunga olish, yozuvni nusxalash, "Loyiha / mavzu" maydoni (avtoto'ldirish bilan).
+- **Mening statistikam:** ketma-ket kunlar seriyasi, oylik topshirish foizi, 8 haftalik faollik, reja bajarilishi, yutuqlar.
+- **Sozlamalar:** ism/familiya, parolni o'zgartirish, eslatmalarni yoqish/o'chirish.
+
+**Rahbar uchun**
+- Bosh sahifada: reja bajarilishi, haftalik hisobot intizomi, eslatma dasturi ulanganlar soni.
+- **Jamoa rejasi** sahifasi, xodimlar ro'yxatida eslatma dasturi holati (Faol/Oflayn/o'rnatilmagan).
+- **Tizim va arxiv:** avtomatik tayyorlangan Word hisobotlar va baza zaxiralari.
+
+## Server avtomatikasi
+`serve.py` ishlab turganda o'zi bajaradi (sozlamalar `config/settings.py`: `AUTO_TASKS`, `BACKUP_TIME`, `REPORT_TIME`, `BACKUP_KEEP`):
+- har kuni 12:30 dan keyin baza zaxirasi, `zaxira` papkasiga (oxirgi 14 ta);
+- haftaning va oyning oxirgi ish kuni 18:00 dan keyin Word hisobot, `hisobotlar` papkasiga;
+- xatolar jurnali: `jurnal/server.log`;
+- Windowsda konsolni sichqoncha bilan bosganda server qotib qolmaydi va kompyuter uxlab qolmaydi.
+
+**Serverni bir marta sozlash:** `server_sozlash.bat` ni ikki marta bosing (administrator so'raydi). U tarmoq portini ochadi, uxlab qolishni o'chiradi va kompyuter yoqilganda serverni o'zi ishga tushiradi. `ishga_tushirish.bat` server to'xtab qolsa, 5 soniyada qayta ishga tushiradi.
+
+## Eslatma dasturi: .exe siz o'rnatish
+Server portativ variantda (`python` papkasi bor) ishlayotgan bo'lsa, har bir xodim o'z hisobiga kirib **Sozlamalar** sahifasidan dasturni yuklab oladi: zip ichida sozlamalari tayyor, Python va internet kerak emas.
+1. Zip'ni "Hammasini ajratish" (Extract all) qiling.
+2. `ornatish.bat` ni ikki marta bosing.
+Rahbar ham **Xodimlar** ro'yxatidagi "Dastur" tugmasi bilan istalgan xodim uchun tayyor zip olishi mumkin.
+
+## Yangilash (git siz)
+Yangi versiyani serverga ko'chirganda `python`, `libs`, `db.sqlite3`, `zaxira`, `hisobotlar`, `port.txt` ga tegmang, qolgan fayllarni almashtiring. `ishga_tushirish.bat` bazani o'zi yangilaydi (migrate).
+

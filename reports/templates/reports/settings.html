@@ -32,5 +32,15 @@
   <div class="card-h"><h2>Eslatma dasturi</h2>
     <span class="pill {% if agent_active %}ok{% else %}progress{% endif %}">{% if agent_active %}Faol{% else %}Ulanmagan{% endif %}</span></div>
   <p class="muted" style="margin:0">{% if agent_active %}Bu kompyuterda dastur ishlayapti: brauzer yopiq bo'lsa ham ekranda eslatma chiqadi.{% else %}Eslatma dasturi bu hisob uchun hali ulanmagan. Dastur o'rnatilsa, brauzer yopiq bo'lsa ham soat 11, 16 va 19 da ekranda oyna chiqadi.{% endif %}</p>
+  {% if agent_available %}
+  <div class="steps">
+    <p><b>O'rnatish (1 daqiqa, internet va o'rnatilgan Python kerak emas):</b></p>
+    <ol>
+      <li><a class="btn sm primary" href="{% url 'agent_download' %}"><svg class="ic"><use href="#i-download"/></svg>Eslatma dasturini yuklab olish</a></li>
+      <li>Yuklangan zip faylni o'ng tugma bilan <b>"Hammasini ajratish" (Extract all)</b> qiling.</li>
+      <li>Ochilgan papkadagi <code>ornatish.bat</code> ni ikki marta bosing. Sinov oynasi chiqsa, tayyor.</li>
+    </ol>
+  </div>
+  {% endif %}
 </section>
 {% endblock %}

@@ -21,7 +21,13 @@ if exist port.txt set /p HISOBOT_PORT=<port.txt
 "%PY%" manage.py migrate --noinput
 if errorlevel 1 goto ERR
 "%PY%" manage.py collectstatic --noinput >nul
+
+:LOOP
 "%PY%" serve.py
+echo.
+echo Server to'xtadi. 5 soniyadan keyin qayta ishga tushadi... ^(to'xtatish: oynani yoping^)
+timeout /t 5 >nul
+goto LOOP
 :ERR
 echo.
 echo Dastur xato bilan to'xtadi. Yuqoridagi matnni yuboring.

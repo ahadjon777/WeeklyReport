@@ -359,3 +359,6 @@ button.tick:hover { border-color: var(--ok); color: var(--ok); }
 .files li { display: flex; align-items: center; gap: 12px; justify-content: space-between; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
 .files small { display: block; color: var(--muted); }
 .files b { overflow-wrap: anywhere; }
+.steps { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.steps p { margin: 0 0 8px; }
+.steps ol { margin: 0; padding-left: 22px; display: grid; gap: 8px; }

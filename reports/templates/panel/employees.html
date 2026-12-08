@@ -49,6 +49,7 @@
       <td class="num">{{ u.month_count }}</td>
       <td class="acts">
         <a class="btn sm" href="{% url 'panel_employee_edit' u.pk %}">Tahrirlash</a>
+        {% if u.is_active %}<a class="btn sm" href="{% url 'agent_download' %}?u={{ u.username|urlencode }}" title="Shu xodim uchun tayyor eslatma dasturi (zip)">Dastur</a>{% endif %}
         {% if u.pk != user.pk %}
         <form method="post" action="{% url 'panel_employee_toggle' u.pk %}" onsubmit="return confirm('{% if u.is_active %}Xodim o\'chirilsinmi? Tizimga kira olmaydi, lekin hisobotlari saqlanadi.{% else %}Xodim qayta faollashtirilsinmi?{% endif %}');">
           {% csrf_token %}<button class="btn sm {% if u.is_active %}danger{% endif %}" type="submit">{% if u.is_active %}O'chirish{% else %}Faollashtirish{% endif %}</button>

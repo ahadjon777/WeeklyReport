@@ -14,6 +14,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from .agent_pack import agent_available, build_agent_zip
 from .exports import build_workbook
 from .exports_word import build_docx
 from .forms import WorkEntryForm
@@ -372,3 +373,22 @@ def reminder_ack(request):
         user=request.user, slot=slot, date=timezone.localdate()
     )
     return JsonResponse({"ok": True})
+
+
+@login_required
+def agent_download(request):
+    """Eslatma dasturini (sozlamalari tayyor holda) zip qilib beradi."""
+    username = request.user.username
+    if request.user.is_staff and request.GET.get("u"):
+        username = request.GET["u"].strip()
+    if not get_user_model().objects.filter(username=username).exists():
+        messages.error(request, "Bunday xodim topilmadi.")
+        return redirect("settings")
+    server = request.build_absolute_uri("/").rstrip("/")
+    data = build_agent_zip(server, username)
+    if data is None:
+        messages.error(request, "Eslatma dasturi serverda tayyorlanmagan (portativ python papkasi yo'q). Rahbarga murojaat qiling.")
+        return redirect("settings")
+    resp = HttpResponse(data, content_type="application/zip")
+    resp["Content-Disposition"] = f'attachment; filename="WeeklyReport_eslatma_{username}.zip"'
+    return resp

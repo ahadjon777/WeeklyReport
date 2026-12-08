@@ -13,6 +13,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from .agent_pack import agent_available
 from .forms import PlanItemForm, ProfileForm
 from .me_services import next_workday, personal_stats, prev_workday, recent_projects
 from .models import PlanItem, WorkEntry
@@ -275,5 +276,5 @@ def profile_settings(request):
     return render(
         request,
         "reports/settings.html",
-        {"pf": pf, "pw": pw, "profile": profile, "agent_active": agent_active},
+        {"pf": pf, "pw": pw, "profile": profile, "agent_active": agent_active, "agent_available": agent_available()},
     )

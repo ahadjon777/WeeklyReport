@@ -425,3 +425,41 @@ class StaffPhase2Tests(TestCase):
         self.emp.profile.save()
         self.client.login(username="boss", password="p")
         self.assertContains(self.client.get(reverse("panel_employees")), "Faol")
+
+
+class AgentPackTests(TestCase):
+    def test_zip_contents_and_download(self):
+        import io, tempfile, zipfile
+        from pathlib import Path
+        from django.test import override_settings
+        with tempfile.TemporaryDirectory() as tmp, override_settings(BASE_DIR=Path(tmp)):
+            (Path(tmp) / "python").mkdir()
+            (Path(tmp) / "python" / "python.exe").write_bytes(b"MZ")
+            (Path(tmp) / "python" / "python312.zip").write_bytes(b"PK")
+            (Path(tmp) / "python" / "python312._pth").write_text("python312.zip\n.\n..\\libs\nimport site\n")
+            (Path(tmp) / "agent").mkdir()
+            (Path(tmp) / "agent" / "weekly_agent.py").write_text("print('x')")
+            User.objects.create_user("ali", password="p")
+            self.client.login(username="ali", password="p")
+            r = self.client.get(reverse("agent_download"), HTTP_HOST="192.168.0.52:8080")
+            self.assertEqual(r.status_code, 200)
+            z = zipfile.ZipFile(io.BytesIO(r.content))
+            names = z.namelist()
+            self.assertIn("WeeklyReport_eslatma/ornatish.bat", names)
+            self.assertIn("WeeklyReport_eslatma/python/python.exe", names)
+            cfg = z.read("WeeklyReport_eslatma/agent_config.ini").decode()
+            self.assertIn("server=http://192.168.0.52:8080", cfg)
+            self.assertIn("username=ali", cfg)
+            pth = z.read("WeeklyReport_eslatma/python/python312._pth").decode()
+            self.assertNotIn("libs", pth)
+            self.assertIn("\r\n", z.read("WeeklyReport_eslatma/ornatish.bat").decode())
+
+    def test_missing_python_redirects(self):
+        import tempfile
+        from pathlib import Path
+        from django.test import override_settings
+        User.objects.create_user("ali", password="p")
+        with tempfile.TemporaryDirectory() as tmp, override_settings(BASE_DIR=Path(tmp)):
+            self.client.login(username="ali", password="p")
+            r = self.client.get(reverse("agent_download"))
+            self.assertEqual(r.status_code, 302)
